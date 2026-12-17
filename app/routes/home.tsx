@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
 import type { Route } from "./+types/home";
 import { MODELS, PROVIDERS } from "../lib/models";
+import Results from "../components/Results";
+import type { Line, Quality } from "../lib/engine";
+import type { Task } from "../lib/tiers";
 
 export function meta({}: Route.MetaArgs) {
   return [
@@ -62,7 +65,10 @@ export default function Home() {
   useEffect(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null");
-      if (Array.isArray(saved) && saved.length > 0) setLines(saved);
+      const valid = Array.isArray(saved)
+        ? saved.filter((l) => MODELS.some((m) => m.id === l?.modelId))
+        : [];
+      if (valid.length > 0) setLines(valid);
     } catch {
       // keep the default form if saved data is invalid
     }
@@ -82,6 +88,19 @@ export default function Home() {
   function update(id: string, changes: Partial<WorkloadLine>) {
     setLines((old) => old.map((l) => (l.id === id ? { ...l, ...changes } : l)));
   }
+
+  const [showResults, setShowResults] = useState(false);
+
+  const engineLines: Line[] = lines.map((l) => ({
+    modelId: l.modelId,
+    requests: l.requests,
+    inTokens: l.inTokens,
+    outTokens: l.outTokens,
+    task: l.task as Task,
+    quality: l.quality as Quality,
+    repeatedShare: l.repeatedPercent / 100,
+    batchShare: l.batchPercent / 100,
+  }));
 
   return (
     <main className="mx-auto max-w-3xl p-4">
@@ -158,6 +177,12 @@ export default function Home() {
         onClick={() => setLines((old) => [...old, newLine(crypto.randomUUID())])}>
         Add line
       </button>
+      <button type="button" className="mt-4 ml-3 rounded bg-green-700 px-4 py-2 text-white"
+        onClick={() => setShowResults(true)}>
+        Show my savings
+      </button>
+
+      {showResults && <Results lines={engineLines} />}
     </main>
   );
 }
