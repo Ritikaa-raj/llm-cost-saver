@@ -9,7 +9,7 @@ export function meta({}: Route.MetaArgs) {
 }
 
 const PROVIDERS = ["OpenAI", "Anthropic", "Google", "Mistral", "DeepSeek", "Groq (Llama)"];
-// Step 2 mein inki jagah asli model names aayenge
+// Placeholder sizes until real model names are added
 const SIZES = ["flagship", "mid", "small"];
 const TASKS = ["chat", "classification", "summarisation", "code", "rag", "agentic"];
 const QUALITIES = [
@@ -60,24 +60,24 @@ export default function Home() {
   const [lines, setLines] = useState<WorkloadLine[]>([newLine("first")]);
   const [loaded, setLoaded] = useState(false);
 
-  // Page khulte hi saved data wapas lao
+  // Restore saved data on page load
   useEffect(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null");
       if (Array.isArray(saved) && saved.length > 0) setLines(saved);
     } catch {
-      // kharab data ho toh default form hi rehne do
+      // keep the default form if saved data is invalid
     }
     setLoaded(true);
   }, []);
 
-  // Har change pe save karo
+  // Save on every change
   useEffect(() => {
     if (!loaded) return;
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(lines));
     } catch {
-      // storage band ho toh bhi form chalta rahe
+      // the form still works if storage is unavailable
     }
   }, [lines, loaded]);
 
@@ -88,7 +88,7 @@ export default function Home() {
   return (
     <main className="mx-auto max-w-3xl p-4">
       <h1 className="text-3xl font-bold">LLM Cost Saver</h1>
-      <p className="mt-2">Apna workload bharo aur dekho kitna bach sakta hai.</p>
+      <p className="mt-2">Tell us about your workload and see how much you could save.</p>
 
       {lines.map((line, index) => (
         <fieldset key={line.id} className="mt-6 rounded-lg border border-gray-300 p-4">
