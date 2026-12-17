@@ -22,10 +22,10 @@
 
 ## Google
 
-- gemini-4-argon: input $4 / output $20 per 1M tokens — https://ai.google.dev/gemini-api/docs/pricing — checked 2026-12-17
+- gemini-4-carbon: input $4 / output $20 per 1M tokens — https://ai.google.dev/gemini-api/docs/pricing — checked 2026-12-17
 - Prompt caching: write $4 / read $0.2 per 1M tokens — https://ai.google.dev/gemini-api/docs/pricing — checked 2026-12-17
-- gemini-3.8-flash: input $0.75 / output $3.75 per 1M tokens — https://ai.google.dev/gemini-api/docs/pricing — checked 2026-12-17
-- Prompt caching: write $0.75 / read $0.075 per 1M tokens — https://ai.google.dev/gemini-api/docs/pricing — checked 2026-12-17
+- gemini-4-hydrogen: input $1.5 / output $7.5 per 1M tokens — https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-4-hydrogen/ — checked 2026-12-17
+- Prompt caching: no listed discount used — https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-4-hydrogen/ — checked 2026-12-17
 - gemini-3.5-flash-lite: input $0.3 / output $2.5 per 1M tokens — https://ai.google.dev/gemini-api/docs/pricing — checked 2026-12-17
 - Prompt caching: write $0.3 / read $0.03 per 1M tokens — https://ai.google.dev/gemini-api/docs/pricing — checked 2026-12-17
 - Batch: 50% discount — https://ai.google.dev/gemini-api/docs/pricing — checked 2026-12-17
@@ -61,7 +61,7 @@
 ## Assumptions
 
 - DeepSeek: peak-hour rates are used. Off-peak rates are half. Only two models are listed, so there is no mid tier.
-- Google: Gemini 3.8 Flash prices are valid until 2026-12-31 and double on 2027-01-01. Cache storage fees are not included.
+- Google: cache storage fees are not included. No cached price was confirmed for Gemini 4 Hydrogen, so none is applied.
 - Groq: Llama models show Contact Sales, so gpt-oss and Qwen are used as hosted open-weight models. Calling Qwen the mid tier is a judgement call.
 - Anthropic: Claude Haiku 5.5 rates apply to prompts up to 100,000 tokens.
 - OpenAI: short-context rates and 30-minute cache writes.
