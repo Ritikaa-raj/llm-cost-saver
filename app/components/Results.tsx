@@ -104,7 +104,7 @@ export default function Results({ lines }: { lines: Line[] }) {
             )}
 
             <table className="mt-4 w-full text-left text-sm">
-              <caption className="text-left font-semibold">Top options (with caching and batch)</caption>
+              <caption className="text-left font-semibold">Top options (with caching and batch, before the 20% discount)</caption>
               <thead>
                 <tr><th scope="col">Model</th><th scope="col">Per month</th><th scope="col">Quality</th><th scope="col">Trade-off</th></tr>
               </thead>
