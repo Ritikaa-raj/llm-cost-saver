@@ -1,13 +1,160 @@
+import { useEffect, useState } from "react";
 import type { Route } from "./+types/home";
-import { Welcome } from "../welcome/welcome";
 
 export function meta({}: Route.MetaArgs) {
   return [
-    { title: "New React Router App" },
-    { name: "description", content: "Welcome to React Router!" },
+    { title: "LLM Cost Saver" },
+    { name: "description", content: "Find out how much you can save on your LLM bill." },
   ];
 }
 
+const PROVIDERS = ["OpenAI", "Anthropic", "Google", "Mistral", "DeepSeek", "Groq (Llama)"];
+// Step 2 mein inki jagah asli model names aayenge
+const SIZES = ["flagship", "mid", "small"];
+const TASKS = ["chat", "classification", "summarisation", "code", "rag", "agentic"];
+const QUALITIES = [
+  { value: "frontier", label: "Must stay frontier" },
+  { value: "good", label: "Good enough is fine" },
+  { value: "cheapest", label: "Cheapest that works" },
+];
+
+const NUMBER_FIELDS = [
+  { key: "requests", label: "Requests per month", max: undefined },
+  { key: "inTokens", label: "Input tokens per request", max: undefined },
+  { key: "outTokens", label: "Output tokens per request", max: undefined },
+  { key: "repeatedPercent", label: "Repeated prefix %", max: 100 },
+  { key: "batchPercent", label: "Can wait 24 hours %", max: 100 },
+] as const;
+
+type NumberKey = (typeof NUMBER_FIELDS)[number]["key"];
+
+type WorkloadLine = Record<NumberKey, number> & {
+  id: string;
+  provider: string;
+  size: string;
+  task: string;
+  quality: string;
+};
+
+const STORAGE_KEY = "workload-lines";
+
+function newLine(id: string): WorkloadLine {
+  return {
+    id,
+    provider: "OpenAI",
+    size: "flagship",
+    task: "chat",
+    quality: "good",
+    requests: 10000,
+    inTokens: 1000,
+    outTokens: 300,
+    repeatedPercent: 0,
+    batchPercent: 0,
+  };
+}
+
+const inputClass =
+  "mt-1 block w-full rounded border border-gray-300 bg-white p-2 text-gray-900";
+
 export default function Home() {
-  return <Welcome />;
+  const [lines, setLines] = useState<WorkloadLine[]>([newLine("first")]);
+  const [loaded, setLoaded] = useState(false);
+
+  // Page khulte hi saved data wapas lao
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null");
+      if (Array.isArray(saved) && saved.length > 0) setLines(saved);
+    } catch {
+      // kharab data ho toh default form hi rehne do
+    }
+    setLoaded(true);
+  }, []);
+
+  // Har change pe save karo
+  useEffect(() => {
+    if (!loaded) return;
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(lines));
+    } catch {
+      // storage band ho toh bhi form chalta rahe
+    }
+  }, [lines, loaded]);
+
+  function update(id: string, changes: Partial<WorkloadLine>) {
+    setLines((old) => old.map((l) => (l.id === id ? { ...l, ...changes } : l)));
+  }
+
+  return (
+    <main className="mx-auto max-w-3xl p-4">
+      <h1 className="text-3xl font-bold">LLM Cost Saver</h1>
+      <p className="mt-2">Apna workload bharo aur dekho kitna bach sakta hai.</p>
+
+      {lines.map((line, index) => (
+        <fieldset key={line.id} className="mt-6 rounded-lg border border-gray-300 p-4">
+          <legend className="px-2 font-semibold">Workload {index + 1}</legend>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label>
+              Provider
+              <select className={inputClass} value={line.provider}
+                onChange={(e) => update(line.id, { provider: e.target.value })}>
+                {PROVIDERS.map((p) => <option key={p}>{p}</option>)}
+              </select>
+            </label>
+
+            <label>
+              Model
+              <select className={inputClass} value={line.size}
+                onChange={(e) => update(line.id, { size: e.target.value })}>
+                {SIZES.map((s) => <option key={s}>{s}</option>)}
+              </select>
+            </label>
+
+            <label>
+              Task type
+              <select className={inputClass} value={line.task}
+                onChange={(e) => update(line.id, { task: e.target.value })}>
+                {TASKS.map((t) => <option key={t}>{t}</option>)}
+              </select>
+            </label>
+
+            <label>
+              Quality
+              <select className={inputClass} value={line.quality}
+                onChange={(e) => update(line.id, { quality: e.target.value })}>
+                {QUALITIES.map((q) => (
+                  <option key={q.value} value={q.value}>{q.label}</option>
+                ))}
+              </select>
+            </label>
+
+            {NUMBER_FIELDS.map((field) => (
+              <label key={field.key}>
+                {field.label}
+                <input type="number" min={0} max={field.max} className={inputClass}
+                  value={line[field.key]}
+                  onChange={(e) => {
+                    const n = Math.max(0, Number(e.target.value));
+                    update(line.id, { [field.key]: Math.min(n, field.max ?? n) });
+                  }} />
+              </label>
+            ))}
+          </div>
+
+          {lines.length > 1 && (
+            <button type="button" className="mt-4 underline"
+              onClick={() => setLines((old) => old.filter((l) => l.id !== line.id))}>
+              Remove workload {index + 1}
+            </button>
+          )}
+        </fieldset>
+      ))}
+
+      <button type="button" className="mt-4 rounded bg-blue-700 px-4 py-2 text-white"
+        onClick={() => setLines((old) => [...old, newLine(crypto.randomUUID())])}>
+        Add line
+      </button>
+    </main>
+  );
 }
