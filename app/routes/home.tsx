@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { Route } from "./+types/home";
+import { MODELS, PROVIDERS } from "../lib/models";
 
 export function meta({}: Route.MetaArgs) {
   return [
@@ -8,9 +9,6 @@ export function meta({}: Route.MetaArgs) {
   ];
 }
 
-const PROVIDERS = ["OpenAI", "Anthropic", "Google", "Mistral", "DeepSeek", "Groq (Llama)"];
-// Placeholder sizes until real model names are added
-const SIZES = ["flagship", "mid", "small"];
 const TASKS = ["chat", "classification", "summarisation", "code", "rag", "agentic"];
 const QUALITIES = [
   { value: "frontier", label: "Must stay frontier" },
@@ -31,18 +29,18 @@ type NumberKey = (typeof NUMBER_FIELDS)[number]["key"];
 type WorkloadLine = Record<NumberKey, number> & {
   id: string;
   provider: string;
-  size: string;
+  modelId: string;
   task: string;
   quality: string;
 };
 
-const STORAGE_KEY = "workload-lines";
+const STORAGE_KEY = "workload-lines-v2";
 
 function newLine(id: string): WorkloadLine {
   return {
     id,
     provider: "OpenAI",
-    size: "flagship",
+    modelId: MODELS[0].id,
     task: "chat",
     quality: "good",
     requests: 10000,
@@ -98,16 +96,21 @@ export default function Home() {
             <label>
               Provider
               <select className={inputClass} value={line.provider}
-                onChange={(e) => update(line.id, { provider: e.target.value })}>
+                onChange={(e) => update(line.id, {
+                  provider: e.target.value,
+                  modelId: MODELS.find((m) => m.provider === e.target.value)!.id,
+                })}>
                 {PROVIDERS.map((p) => <option key={p}>{p}</option>)}
               </select>
             </label>
 
             <label>
               Model
-              <select className={inputClass} value={line.size}
-                onChange={(e) => update(line.id, { size: e.target.value })}>
-                {SIZES.map((s) => <option key={s}>{s}</option>)}
+              <select className={inputClass} value={line.modelId}
+                onChange={(e) => update(line.id, { modelId: e.target.value })}>
+                {MODELS.filter((m) => m.provider === line.provider).map((m) => (
+                  <option key={m.id} value={m.id}>{m.id} ({m.size})</option>
+                ))}
               </select>
             </label>
 
