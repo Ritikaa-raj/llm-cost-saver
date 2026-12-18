@@ -4,6 +4,7 @@ import { MODELS, PROVIDERS } from "../lib/models";
 import Results from "../components/Results";
 import type { Line, Quality } from "../lib/engine";
 import type { Task } from "../lib/tiers";
+import { MAX_INPUT_CHARS, type FieldName, type IntakeLine } from "../lib/intake";
 
 export function meta({}: Route.MetaArgs) {
   return [
@@ -35,6 +36,7 @@ type WorkloadLine = Record<NumberKey, number> & {
   modelId: string;
   task: string;
   quality: string;
+  inferred?: FieldName[]; // fields guessed by the AI intake, until the user edits them
 };
 
 const STORAGE_KEY = "workload-lines-v2";
@@ -56,6 +58,23 @@ function newLine(id: string): WorkloadLine {
 
 const inputClass =
   "mt-1 block w-full rounded border border-gray-300 bg-white p-2 text-gray-900";
+const inferredClass = "border-amber-600 bg-amber-50";
+
+function InferredTag() {
+  return (
+    <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-xs font-semibold text-amber-900">
+      inferred
+    </span>
+  );
+}
+
+function toWorkloadLine(l: IntakeLine): WorkloadLine {
+  return {
+    ...l,
+    id: crypto.randomUUID(),
+    provider: MODELS.find((m) => m.id === l.modelId)?.provider ?? PROVIDERS[0],
+  };
+}
 
 export default function Home() {
   const [lines, setLines] = useState<WorkloadLine[]>([newLine("first")]);
@@ -85,11 +104,62 @@ export default function Home() {
     }
   }, [lines, loaded]);
 
+  // Editing a field removes its "inferred" mark
   function update(id: string, changes: Partial<WorkloadLine>) {
-    setLines((old) => old.map((l) => (l.id === id ? { ...l, ...changes } : l)));
+    setLines((old) =>
+      old.map((l) =>
+        l.id === id
+          ? { ...l, ...changes, inferred: l.inferred?.filter((f) => !(f in changes)) }
+          : l,
+      ),
+    );
   }
 
   const [showResults, setShowResults] = useState(false);
+
+  const [intakeText, setIntakeText] = useState("");
+  const [intakeStatus, setIntakeStatus] = useState<"idle" | "loading" | "done" | "error">("idle");
+  const [intakeMessage, setIntakeMessage] = useState("");
+
+  // Sends the text to our server. If anything fails, the manual form below still works.
+  async function fillFromText() {
+    if (!intakeText.trim()) {
+      setIntakeStatus("error");
+      setIntakeMessage("Please describe your workload first.");
+      return;
+    }
+    setIntakeStatus("loading");
+    setIntakeMessage("");
+    try {
+      const res = await fetch("/api/intake", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ text: intakeText }),
+        signal: AbortSignal.timeout(20000),
+      });
+      const data = await res.json();
+      if (data?.ok && Array.isArray(data.lines)) {
+        setLines((data.lines as IntakeLine[]).map(toWorkloadLine));
+        setShowResults(false);
+        setIntakeStatus("done");
+        setIntakeMessage(
+          "Review the workloads below. Fields marked inferred were guessed, so please check them. Edit anything, then click Show my savings.",
+        );
+      } else {
+        setIntakeStatus("error");
+        setIntakeMessage(
+          typeof data?.error === "string"
+            ? data.error
+            : "Something went wrong. Please fill in the form below instead.",
+        );
+      }
+    } catch {
+      setIntakeStatus("error");
+      setIntakeMessage("We could not reach the AI helper. Please fill in the form below instead.");
+    }
+  }
+
+  const isInferred = (line: WorkloadLine, field: FieldName) => line.inferred?.includes(field);
 
   const engineLines: Line[] = lines.map((l) => ({
     modelId: l.modelId,
@@ -107,6 +177,44 @@ export default function Home() {
       <h1 className="text-3xl font-bold">LLM Cost Saver</h1>
       <p className="mt-2">Tell us about your workload and see how much you could save.</p>
 
+      <section className="mt-6 rounded-lg border border-gray-300 p-4">
+        <h2 className="font-semibold">Describe your workload in plain English</h2>
+        <label className="mt-2 block text-sm text-gray-700" htmlFor="intake-text">
+          For example: how you use the model, how many requests, and roughly how long they are.
+        </label>
+        <textarea
+          id="intake-text"
+          rows={4}
+          maxLength={MAX_INPUT_CHARS}
+          className={inputClass}
+          placeholder="We run a support chatbot on gpt-6.2-sol, about 40,000 conversations a month, roughly 1,500 tokens in and 400 out. Most of the system prompt is the same every time."
+          value={intakeText}
+          onChange={(e) => setIntakeText(e.target.value)}
+        />
+        <div className="mt-2 flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            className="rounded bg-purple-800 px-4 py-2 text-white disabled:opacity-60"
+            disabled={intakeStatus === "loading"}
+            onClick={fillFromText}
+          >
+            {intakeStatus === "loading" ? "Reading..." : "Fill the form for me"}
+          </button>
+          <span className="text-sm text-gray-700">
+            {intakeText.length}/{MAX_INPUT_CHARS}
+          </span>
+        </div>
+        <p className="mt-2 text-sm text-gray-700">
+          Your text is sent to Google's Gemini API to read it. Please do not include secrets.
+        </p>
+        <p
+          role="status"
+          className={`mt-2 text-sm ${intakeStatus === "error" ? "text-red-800" : "text-gray-900"}`}
+        >
+          {intakeMessage}
+        </p>
+      </section>
+
       {lines.map((line, index) => (
         <fieldset key={line.id} className="mt-6 rounded-lg border border-gray-300 p-4">
           <legend className="px-2 font-semibold">Workload {index + 1}</legend>
@@ -114,7 +222,10 @@ export default function Home() {
           <div className="grid gap-4 sm:grid-cols-2">
             <label>
               Provider
-              <select className={inputClass} value={line.provider}
+              {isInferred(line, "modelId") && <InferredTag />}
+              <select
+                className={`${inputClass} ${isInferred(line, "modelId") ? inferredClass : ""}`}
+                value={line.provider}
                 onChange={(e) => update(line.id, {
                   provider: e.target.value,
                   modelId: MODELS.find((m) => m.provider === e.target.value)!.id,
@@ -125,7 +236,10 @@ export default function Home() {
 
             <label>
               Model
-              <select className={inputClass} value={line.modelId}
+              {isInferred(line, "modelId") && <InferredTag />}
+              <select
+                className={`${inputClass} ${isInferred(line, "modelId") ? inferredClass : ""}`}
+                value={line.modelId}
                 onChange={(e) => update(line.id, { modelId: e.target.value })}>
                 {MODELS.filter((m) => m.provider === line.provider).map((m) => (
                   <option key={m.id} value={m.id}>{m.id} ({m.size})</option>
@@ -135,7 +249,10 @@ export default function Home() {
 
             <label>
               Task type
-              <select className={inputClass} value={line.task}
+              {isInferred(line, "task") && <InferredTag />}
+              <select
+                className={`${inputClass} ${isInferred(line, "task") ? inferredClass : ""}`}
+                value={line.task}
                 onChange={(e) => update(line.id, { task: e.target.value })}>
                 {TASKS.map((t) => <option key={t}>{t}</option>)}
               </select>
@@ -143,7 +260,10 @@ export default function Home() {
 
             <label>
               Quality
-              <select className={inputClass} value={line.quality}
+              {isInferred(line, "quality") && <InferredTag />}
+              <select
+                className={`${inputClass} ${isInferred(line, "quality") ? inferredClass : ""}`}
+                value={line.quality}
                 onChange={(e) => update(line.id, { quality: e.target.value })}>
                 {QUALITIES.map((q) => (
                   <option key={q.value} value={q.value}>{q.label}</option>
@@ -154,7 +274,9 @@ export default function Home() {
             {NUMBER_FIELDS.map((field) => (
               <label key={field.key}>
                 {field.label}
-                <input type="number" min={0} max={field.max} className={inputClass}
+                {isInferred(line, field.key) && <InferredTag />}
+                <input type="number" min={0} max={field.max}
+                  className={`${inputClass} ${isInferred(line, field.key) ? inferredClass : ""}`}
                   value={line[field.key]}
                   onChange={(e) => {
                     const n = Math.max(0, Number(e.target.value));
