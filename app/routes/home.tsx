@@ -179,7 +179,7 @@ export default function Home() {
 
       <section className="mt-6 rounded-lg border border-gray-300 p-4">
         <h2 className="font-semibold">Describe your workload in plain English</h2>
-        <label className="mt-2 block text-sm text-gray-700" htmlFor="intake-text">
+        <label className="mt-2 block text-sm text-gray-700 dark:text-gray-300" htmlFor="intake-text">
           For example: how you use the model, how many requests, and roughly how long they are.
         </label>
         <textarea
@@ -200,16 +200,16 @@ export default function Home() {
           >
             {intakeStatus === "loading" ? "Reading..." : "Fill the form for me"}
           </button>
-          <span className="text-sm text-gray-700">
+          <span className="text-sm text-gray-700 dark:text-gray-300">
             {intakeText.length}/{MAX_INPUT_CHARS}
           </span>
         </div>
-        <p className="mt-2 text-sm text-gray-700">
+        <p className="mt-2 text-sm text-gray-700 dark:text-gray-300">
           Your text is sent to Google's Gemini API to read it. Please do not include secrets.
         </p>
         <p
           role="status"
-          className={`mt-2 text-sm ${intakeStatus === "error" ? "text-red-800" : "text-gray-900"}`}
+          className={`mt-2 text-sm ${intakeStatus === "error" ? "text-red-800 dark:text-red-300" : "text-gray-900 dark:text-gray-100"}`}
         >
           {intakeMessage}
         </p>
