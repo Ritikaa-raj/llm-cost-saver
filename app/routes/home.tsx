@@ -106,6 +106,7 @@ export default function Home() {
 
   // Editing a field removes its "inferred" mark
   function update(id: string, changes: Partial<WorkloadLine>) {
+    setShowResults(false); // the saved report would no longer match the form
     setLines((old) =>
       old.map((l) =>
         l.id === id
@@ -116,6 +117,8 @@ export default function Home() {
   }
 
   const [showResults, setShowResults] = useState(false);
+  const [reportId, setReportId] = useState<string | null>(null);
+  const [reportError, setReportError] = useState("");
 
   const [intakeText, setIntakeText] = useState("");
   const [intakeStatus, setIntakeStatus] = useState<"idle" | "loading" | "done" | "error">("idle");
@@ -171,6 +174,26 @@ export default function Home() {
     repeatedShare: l.repeatedPercent / 100,
     batchShare: l.batchPercent / 100,
   }));
+
+  // Shows the results at once, then saves a snapshot so the report can be shared
+  async function showSavings() {
+    setShowResults(true);
+    setReportId(null);
+    setReportError("");
+    try {
+      const res = await fetch("/api/report", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ lines: engineLines }),
+        signal: AbortSignal.timeout(15000),
+      });
+      const data = await res.json();
+      if (data?.ok) setReportId(data.id);
+      else setReportError(data?.error ?? "We could not create a shareable link for this report.");
+    } catch {
+      setReportError("We could not create a shareable link for this report.");
+    }
+  }
 
   return (
     <main className="mx-auto max-w-3xl p-4">
@@ -288,7 +311,10 @@ export default function Home() {
 
           {lines.length > 1 && (
             <button type="button" className="mt-4 underline"
-              onClick={() => setLines((old) => old.filter((l) => l.id !== line.id))}>
+              onClick={() => {
+                setShowResults(false);
+                setLines((old) => old.filter((l) => l.id !== line.id));
+              }}>
               Remove workload {index + 1}
             </button>
           )}
@@ -296,15 +322,20 @@ export default function Home() {
       ))}
 
       <button type="button" className="mt-4 rounded bg-blue-700 px-4 py-2 text-white"
-        onClick={() => setLines((old) => [...old, newLine(crypto.randomUUID())])}>
+        onClick={() => {
+          setShowResults(false);
+          setLines((old) => [...old, newLine(crypto.randomUUID())]);
+        }}>
         Add line
       </button>
       <button type="button" className="mt-4 ml-3 rounded bg-green-700 px-4 py-2 text-white"
-        onClick={() => setShowResults(true)}>
+        onClick={showSavings}>
         Show my savings
       </button>
 
-      {showResults && <Results lines={engineLines} />}
+      {showResults && (
+        <Results lines={engineLines} reportId={reportId} reportError={reportError} />
+      )}
     </main>
   );
 }
