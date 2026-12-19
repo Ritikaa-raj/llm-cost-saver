@@ -1,87 +1,64 @@
-# Welcome to React Router!
+# LLM Cost Saver
 
-A modern, production-ready template for building full-stack React applications using React Router.
+LLM Cost Saver shows a team how much they could save on their LLM bill. Describe your workload in plain English or fill in a form, and get a clear plan with the savings, the reason for each change and a link you can share.
 
-[![Open in StackBlitz](https://developer.stackblitz.com/img/open_in_stackblitz.svg)](https://stackblitz.com/github/remix-run/react-router-templates/tree/main/default)
+**Live app:** https://llm-cost-saver.vercel.app
+**Demo video:** <add the video link here>
 
-## Features
+## Screenshots
 
-- 🚀 Server-side rendering
-- ⚡️ Hot Module Replacement (HMR)
-- 📦 Asset bundling and optimization
-- 🔄 Data loading and mutations
-- 🔒 TypeScript by default
-- 🎉 TailwindCSS for styling
-- 📖 [React Router docs](https://reactrouter.com/)
+![The form with the plain-English box](docs/screenshots/form.png)
+![The results page with the savings chart](docs/screenshots/results.png)
+![A shared report page](docs/screenshots/report.png)
 
-## Getting Started
+## What it does
 
-### Installation
+- **Form and plain-English intake.** Six providers, three sizes each, six task types. Form state is kept after a reload. The AI reads your text, and its answer is checked in code before it fills the form. Guessed values are marked "inferred".
+- **Cost engine.** No LLM. It applies a cheaper model, prompt caching, batch pricing and a committed capacity discount, in that order, so nothing is counted twice. See [MODEL_TIERS.md](MODEL_TIERS.md) and [PRICING_SOURCES.md](PRICING_SOURCES.md).
+- **Results, lead capture and sharing.** Savings, a chart of each lever, top three options per workload, an email form, and a public link with a share image.
 
-Install the dependencies:
+## Quick start
+
+You need Node 22 or newer.
 
 ```bash
+git clone https://github.com/Ritikaa-raj/llm-cost-saver.git
+cd llm-cost-saver
 npm install
+cp .env.example .env   # then fill in the values below
+npm run dev            # http://localhost:5173
 ```
 
-### Development
+| Variable | What it is |
+| --- | --- |
+| `GEMINI_API_KEY` | Key from Google AI Studio. Needed for the plain-English intake |
+| `GEMINI_MODEL` | Optional. Default `gemini-3.5-flash-lite` |
+| `SUPABASE_URL` | Supabase project URL |
+| `SUPABASE_SERVICE_KEY` | Supabase secret (service role) key. Server only |
+| `RESEND_API_KEY` | Resend API key, for the report email |
+| `RESEND_FROM` | Optional sender, for example `Reports <hello@yourdomain.com>`. Needs a verified domain |
+| `PUBLIC_URL` | The public address of the site, used in email links |
 
-Start the development server with HMR:
+Create the tables once by running [supabase/schema.sql](supabase/schema.sql) in the Supabase SQL Editor.
 
-```bash
-npm run dev
-```
+Other commands: `npm test`, `npm run lint`, `npm run typecheck`.
 
-Your application will be available at `http://localhost:5173`.
+Without a Gemini key the app still works: the plain-English box shows a message and the form is used. Without Supabase there are no share links or leads.
 
-## Building for Production
+## Decisions
 
-Create a production build:
+1. **Routing is shown, not added.** Sending easy requests to a cheaper model needs a guess about how many requests are easy (we assume 60%). Adding it to the headline would count some savings twice, so it is shown as a separate alternative.
+2. **A flat 20% for committed capacity.** Real discounts vary by provider and contract. A flat, visible assumption is better than a number that looks exact and is not.
+3. **A hand-written validator instead of a schema library.** The AI answer is checked in about 80 lines of code with no extra package. A library such as zod would be shorter to extend, but this keeps the project small.
+4. **A free-tier LLM key with limits in code.** The Google free tier cannot spend money, which is a hard cap. The cost is a low quota, so the app also has its own daily cap and always falls back to the manual form.
+5. **In-memory rate limits.** They need no extra service and are enough for one instance. With many instances they only slow abuse down. [ARCHITECTURE.md](ARCHITECTURE.md) says how to replace them.
 
-```bash
-npm run build
-```
+## Known limits
 
-## Deployment
+- **Email.** Resend only delivers to the account owner's own address until a domain is verified. Saved leads are never lost. If the email cannot be sent, the user is told, and the report link is on the page.
+- **Prices.** They are list prices, checked on the dates in [PRICING_SOURCES.md](PRICING_SOURCES.md). They change often. Check them before relying on a number.
+- **Quality tiers.** They come from one public index and thresholds we chose. See [MODEL_TIERS.md](MODEL_TIERS.md).
 
-### Docker Deployment
+## Project documents
 
-To build and run using Docker:
-
-```bash
-docker build -t my-app .
-
-# Run the container
-docker run -p 3000:3000 my-app
-```
-
-The containerized application can be deployed to any platform that supports Docker, including:
-
-- AWS ECS
-- Google Cloud Run
-- Azure Container Apps
-- Digital Ocean App Platform
-- Fly.io
-- Railway
-
-### DIY Deployment
-
-If you're familiar with deploying Node applications, the built-in app server is production-ready.
-
-Make sure to deploy the output of `npm run build`
-
-```
-├── package.json
-├── package-lock.json (or pnpm-lock.yaml, or bun.lockb)
-├── build/
-│   ├── client/    # Static assets
-│   └── server/    # Server-side code
-```
-
-## Styling
-
-This template comes with [Tailwind CSS](https://tailwindcss.com/) already configured for a simple default starting experience. You can use whatever CSS framework you prefer.
-
----
-
-Built with ❤️ using React Router.
+[ARCHITECTURE.md](ARCHITECTURE.md) · [BUILD_LOG.md](BUILD_LOG.md) · [RETRO.md](RETRO.md) · [TESTS.md](TESTS.md) · [PROMPTS.md](PROMPTS.md) · [PRICING_SOURCES.md](PRICING_SOURCES.md) · [MODEL_TIERS.md](MODEL_TIERS.md) · [GTM.md](GTM.md) · [UNIT_ECONOMICS.md](UNIT_ECONOMICS.md) · [CUSTOMER_CONVERSATIONS.md](CUSTOMER_CONVERSATIONS.md) · [LANDING_COPY.md](LANDING_COPY.md) · [METRICS.md](METRICS.md)
