@@ -5,7 +5,7 @@ import { createLimiter } from "./limits";
 export type IntakeResponse = { ok: true; lines: IntakeLine[] } | { ok: false; error: string };
 
 const MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
-const TIMEOUT_MS = 10_000;
+const TIMEOUT_MS = 20_000;
 const MAX_OUTPUT_TOKENS = 1024;
 
 // Abuse limits. See ARCHITECTURE.md for what happens when a limit is hit.

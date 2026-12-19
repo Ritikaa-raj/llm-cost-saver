@@ -5,7 +5,7 @@ The LLM is used in one place only: the plain-English intake (`app/lib/intake.ts`
 ## Setup
 
 - Model: `gemini-3.5-flash-lite` through the Gemini API (`GEMINI_MODEL` can change it). It is cheap and fast, and the task is only to extract numbers and labels from a short text.
-- Settings: temperature 0, max 1,024 output tokens, `responseMimeType: application/json`, 10 second timeout.
+- Settings: temperature 0, max 1,024 output tokens, `responseMimeType: application/json`, 20 second timeout.
 - Called from the server only. The key is read from an environment variable and never reaches the browser.
 - The user's text is sent inside `<workload>` tags so the model can tell data from instructions.
 

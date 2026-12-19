@@ -135,7 +135,7 @@ export default function Home() {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ text: intakeText }),
-        signal: AbortSignal.timeout(20000),
+        signal: AbortSignal.timeout(35000),
       });
       const data = await res.json();
       if (data?.ok && Array.isArray(data.lines)) {
