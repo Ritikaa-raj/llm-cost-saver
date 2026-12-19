@@ -17,8 +17,9 @@ export async function loader({ params, request }: Route.LoaderArgs) {
   };
 }
 
-export function meta({ data }: Route.MetaArgs) {
-  if (!data) return [{ title: "Report not found" }];
+export function meta({ loaderData }: Route.MetaArgs) {
+  if (!loaderData) return [{ title: "Report not found" }];
+  const data = loaderData;
 
   const annual = (data.current - data.optimised) * 12;
   const title =
