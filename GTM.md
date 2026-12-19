@@ -21,7 +21,7 @@ The product is a free calculator, and every result is a public page with its own
 
 ## First 10 conversations
 
-Before any channel scales, I talk to ten real teams about how they choose models and who owns the bill. The real ones are written up in CUSTOMER_CONVERSATIONS.md. The aim is to learn whether people trust a savings estimate from a calculator, and what would make them ask for a call.
+My plan is to talk to ten real teams before I put effort into any channel, about how they choose models and who owns the bill. So far I have had a small number of these conversations, and they are written up in CUSTOMER_CONVERSATIONS.md. The aim is to learn whether people trust a savings estimate from a calculator, and what would make them ask for a call.
 
 ## What I would measure
 
