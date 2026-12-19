@@ -1,12 +1,11 @@
 import { useEffect, useState } from "react";
-import type { Route } from "./+types/home";
 import { MODELS, PROVIDERS } from "../lib/models";
 import Results from "../components/Results";
 import type { Line, Quality } from "../lib/engine";
 import type { Task } from "../lib/tiers";
 import { MAX_INPUT_CHARS, type FieldName, type IntakeLine } from "../lib/intake";
 
-export function meta({}: Route.MetaArgs) {
+export function meta() {
   return [
     { title: "LLM Cost Saver" },
     { name: "description", content: "Find out how much you can save on your LLM bill." },
