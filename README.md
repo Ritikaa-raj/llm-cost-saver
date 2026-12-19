@@ -11,6 +11,8 @@ LLM Cost Saver shows a team how much they could save on their LLM bill. Describe
 ![The share image that shows in link previews](docs/screenshots/share-image.png)
 ![A shared report page with the savings chart](docs/screenshots/report.png)
 
+Lighthouse on the live site, mobile, 19 Dec 2026: Performance 90, Accessibility 100, Best Practices 100, SEO 100 ([screenshot](docs/screenshots/lighthouse.png)). Scores vary a little between runs.
+
 ## What it does
 
 - **Form and plain-English intake.** Six providers, three sizes each, six task types. Form state is kept after a reload. The AI reads your text, and its answer is checked in code before it fills the form. Guessed values are marked "inferred".
