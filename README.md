@@ -8,8 +8,8 @@ LLM Cost Saver shows a team how much they could save on their LLM bill. Describe
 ## Screenshots
 
 ![The form with the plain-English box](docs/screenshots/form.png)
-![The results page with the savings chart](docs/screenshots/results.png)
-![A shared report page](docs/screenshots/report.png)
+![The share image that shows in link previews](docs/screenshots/share-image.png)
+![A shared report page with the savings chart](docs/screenshots/report.png)
 
 ## What it does
 
