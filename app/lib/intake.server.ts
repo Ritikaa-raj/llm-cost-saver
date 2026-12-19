@@ -19,30 +19,44 @@ function fail(status: number, error: string) {
 }
 
 async function askGemini(apiKey: string, text: string): Promise<string> {
-  const res = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`,
-    {
-      method: "POST",
-      headers: { "content-type": "application/json", "x-goog-api-key": apiKey },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: buildSystemPrompt() }] },
-        contents: [{ role: "user", parts: [{ text: `<workload>\n${text}\n</workload>` }] }],
-        generationConfig: {
-          temperature: 0,
-          maxOutputTokens: MAX_OUTPUT_TOKENS,
-          responseMimeType: "application/json",
-        },
-      }),
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+  const body = JSON.stringify({
+    systemInstruction: { parts: [{ text: buildSystemPrompt() }] },
+    contents: [{ role: "user", parts: [{ text: `<workload>\n${text}\n</workload>` }] }],
+    generationConfig: {
+      temperature: 0,
+      maxOutputTokens: MAX_OUTPUT_TOKENS,
+      responseMimeType: "application/json",
     },
-  );
-  if (!res.ok) throw new Error(`Gemini returned status ${res.status}`);
+  });
 
-  const data = (await res.json()) as {
-    candidates?: { content?: { parts?: { text?: string }[] } }[];
-  };
-  const parts = data.candidates?.[0]?.content?.parts ?? [];
-  return parts.map((p) => p.text ?? "").join("");
+  // One retry for short-lived errors (busy or rate limited). A timeout is not retried.
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`,
+      {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-goog-api-key": apiKey },
+        body,
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      },
+    );
+
+    if (res.ok) {
+      const data = (await res.json()) as {
+        candidates?: { content?: { parts?: { text?: string }[] } }[];
+      };
+      const parts = data.candidates?.[0]?.content?.parts ?? [];
+      return parts.map((p) => p.text ?? "").join("");
+    }
+
+    const detail = (await res.text()).slice(0, 200);
+    if (attempt === 0 && [429, 500, 503].includes(res.status)) {
+      await new Promise((resolve) => setTimeout(resolve, 800));
+      continue;
+    }
+    throw new Error(`Gemini returned status ${res.status}: ${detail}`);
+  }
+  throw new Error("Gemini did not answer");
 }
 
 export async function runIntake(rawText: unknown, ip: string) {
