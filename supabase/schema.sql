@@ -23,3 +23,8 @@ create table if not exists leads (
 
 alter table reports enable row level security;
 alter table leads enable row level security;
+
+-- Newer Supabase projects do not give the server key access to new tables by default
+grant usage on schema public to service_role;
+grant all on table public.reports to service_role;
+grant all on table public.leads to service_role;

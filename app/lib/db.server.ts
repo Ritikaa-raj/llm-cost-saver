@@ -19,6 +19,12 @@ async function rest(path: string, init: RequestInit = {}) {
   });
 }
 
+// An error with the status and the reason Supabase gives. It never contains a key.
+async function failure(what: string, res: Response) {
+  const detail = (await res.text()).slice(0, 200);
+  return new Error(`${what} failed with status ${res.status}: ${detail}`);
+}
+
 // The report holds only the workloads and the headline numbers. No email, no company.
 export async function saveReport(lines: Line[], current: number, optimised: number) {
   const id = randomBytes(6).toString("hex");
@@ -27,7 +33,7 @@ export async function saveReport(lines: Line[], current: number, optimised: numb
     headers: { prefer: "return=minimal" },
     body: JSON.stringify({ id, lines, current_monthly: current, optimised_monthly: optimised }),
   });
-  if (!res.ok) throw new Error(`Saving the report failed with status ${res.status}`);
+  if (!res.ok) throw await failure("Saving the report", res);
   return id;
 }
 
@@ -36,7 +42,7 @@ export type SavedReport = { lines: Line[]; current_monthly: number; optimised_mo
 export async function getReport(id: string): Promise<SavedReport | null> {
   if (!isReportId(id)) return null;
   const res = await rest(`reports?id=eq.${id}&select=lines,current_monthly,optimised_monthly`);
-  if (!res.ok) throw new Error(`Reading the report failed with status ${res.status}`);
+  if (!res.ok) throw await failure("Reading the report", res);
   const rows = (await res.json()) as SavedReport[];
   return rows[0] ?? null;
 }
@@ -44,7 +50,7 @@ export async function getReport(id: string): Promise<SavedReport | null> {
 export async function reportExists(id: string): Promise<boolean> {
   if (!isReportId(id)) return false;
   const res = await rest(`reports?id=eq.${id}&select=id`);
-  if (!res.ok) throw new Error(`Reading the report failed with status ${res.status}`);
+  if (!res.ok) throw await failure("Reading the report", res);
   return ((await res.json()) as unknown[]).length > 0;
 }
 
@@ -62,5 +68,5 @@ export async function saveLead(lead: Lead) {
       report_id: lead.reportId,
     }),
   });
-  if (!res.ok) throw new Error(`Saving the lead failed with status ${res.status}`);
+  if (!res.ok) throw await failure("Saving the lead", res);
 }
