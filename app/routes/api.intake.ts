@@ -1,4 +1,5 @@
 import { runIntake } from "../lib/intake.server";
+import { clientIp } from "../lib/request.server";
 
 // POST /api/intake  with JSON { text: string }
 export async function action({ request }: { request: Request }) {
@@ -16,10 +17,7 @@ export async function action({ request }: { request: Request }) {
     return Response.json({ ok: false, error: "Invalid request." }, { status: 400 });
   }
 
-  const ip =
-    request.headers.get("x-forwarded-for")?.split(",")[0].trim() ||
-    request.headers.get("x-real-ip") ||
-    "unknown";
+  const ip = clientIp(request);
 
   const { status, body } = await runIntake(text, ip);
   return Response.json(body, { status });
